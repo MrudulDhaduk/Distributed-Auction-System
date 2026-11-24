@@ -290,17 +290,32 @@ class LlmProc(_Proc):
         super().__init__("llm", [python_exe(), "-c", f"from {module} import serve; serve({port})"], log_path)
 
 
+DEFAULT_NODES = 3
+MAX_NODES = 9  # ports base..base+8 stay clear of each other's default ranges
+
+
+def node_ids(count: int) -> tuple:
+    """("n1", ..., "n<count>"). The cluster size is a parameter: every node
+    gets the others as peers, and RaftNode computes its majority from that
+    list, so nothing else depends on the count."""
+    if not 1 <= count <= MAX_NODES:
+        raise ValueError(f"nodes must be between 1 and {MAX_NODES}, got {count}")
+    return tuple(f"n{i}" for i in range(1, count + 1))
+
+
 class LocalCluster:
-    """Three node processes (and optionally the LLM server) under run_dir:
-    run_dir/data/<id>, run_dir/logs/<id>.log, run_dir/logs/llm.log.
+    """`nodes` node processes, three by default (and optionally the LLM
+    server) under run_dir: run_dir/data/<id>, run_dir/logs/<id>.log,
+    run_dir/logs/llm.log.
 
-    Ports: peer base_peer..+2, client base_client..+2. Windows reserves
-    50155-50254 on the dev machine (scripts/run_cluster.ps1), so keep the
-    defaults clear of that. llm_port=None: no LLM process; nodes point at
-    a port nobody listens on and descriptions degrade to "" (A10)."""
+    Ports: peer base_peer.., client base_client.., one per node. Windows
+    reserves 50155-50254 on the dev machine (scripts/run_cluster.ps1), so
+    keep the defaults clear of that. llm_port=None: no LLM process; nodes
+    point at a port nobody listens on and descriptions degrade to "" (A10)."""
 
-    def __init__(self, run_dir, *, ids=("n1", "n2", "n3"), base_peer=50081, base_client=50091,
+    def __init__(self, run_dir, *, nodes=DEFAULT_NODES, ids=None, base_peer=50081, base_client=50091,
                  llm_port=50059, election=None, heartbeat=None, fake_llm=False):
+        ids = tuple(ids) if ids is not None else node_ids(nodes)
         self.run_dir = os.path.abspath(run_dir)
         self.specs = [
             NodeSpec(nid, base_peer + i, base_client + i,

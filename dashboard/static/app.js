@@ -176,11 +176,28 @@ const POS3 = [[320, 80], [130, 280], [510, 280]];
 const R = { core: 44, ring: 54, halo: 60, glow: 66 };
 const CIRC = 2 * Math.PI * R.ring;
 
+// Three nodes keep the familiar triangle; any other count sits on a regular
+// polygon (a pentagon for five), first node at the top.
+function nodePositions(count) {
+  if (count === 3) return POS3;
+  const cx = 320, cy = 220, r = count <= 2 ? 120 : 150;
+  return Array.from({ length: count }, (_, i) => {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / count;
+    return [Math.round(cx + r * Math.cos(a)), Math.round(cy + r * Math.sin(a))];
+  });
+}
+
 function buildTopology(nodes) {
   const root = $("#topology");
   root.innerHTML = "";
   const pos = {};
-  nodes.forEach((n, i) => { pos[n.node_id] = POS3[i] || [100 + i * 150, 170]; });
+  const layout = nodePositions(nodes.length);
+  nodes.forEach((n, i) => { pos[n.node_id] = layout[i]; });
+  // Tall enough for the lowest node and the two status lines under it.
+  const height = Math.max(390, ...layout.map(p => p[1] + R.halo + 50));
+  root.setAttribute("viewBox", `0 0 640 ${height}`);
+  const sub = $("#brand-sub");
+  if (sub) sub.textContent = `${nodes.length} node${nodes.length === 1 ? "" : "s"}, Raft`;
   const edges = svg("g", {}, root);
   const edgeEls = {}, cutMarks = {};
   const ids = nodes.map(n => n.node_id);

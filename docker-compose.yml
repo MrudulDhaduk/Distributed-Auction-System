@@ -7,7 +7,8 @@
 # Containers:
 #   ollama   the model server (CPU), models cached in the `ollama-models` volume
 #   model    one-shot: pulls the model into that volume, then exits
-#   auction  the web dashboard + LLM server + Raft nodes n1, n2, n3 (as processes)
+#   auction  the web dashboard + LLM server + Raft nodes n1, n2, n3 (as processes;
+#            DASHBOARD_NODES=5 docker compose up for five)
 #
 # Without the model (no download, canned answers):
 #   DASHBOARD_LLM=fake docker compose up --build auction --no-deps
@@ -46,7 +47,7 @@ services:
         condition: service_completed_successfully
     environment:
       OLLAMA_HOST: ${OLLAMA_HOST:-http://ollama:11434}
-    command: ["python", "-m", "dashboard", "--host", "0.0.0.0", "--port", "8765", "--llm", "${DASHBOARD_LLM:-real}"]
+    command: ["python", "-m", "dashboard", "--host", "0.0.0.0", "--port", "8765", "--llm", "${DASHBOARD_LLM:-real}", "--nodes", "${DASHBOARD_NODES:-3}"]
     ports:
       - "${DASHBOARD_PORT:-8765}:8765"   # DASHBOARD_PORT=8770 docker compose up ... if 8765 is taken
     volumes:

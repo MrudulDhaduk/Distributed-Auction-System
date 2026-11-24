@@ -47,7 +47,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from client.auction_client import ClusterClient, ClusterUnavailable  # noqa: E402
 from common import time_conv  # noqa: E402
 from harness import run as R  # noqa: E402
-from harness.procs import ROOT, LocalCluster  # noqa: E402
+from harness.procs import DEFAULT_NODES, MAX_NODES, ROOT, LocalCluster  # noqa: E402
 from harness.status import StatusPoller, current_leader  # noqa: E402
 from harness.workload import PASSWORD, USERS  # noqa: E402
 
@@ -126,7 +126,7 @@ class Writer(threading.Thread):
 
 
 def throughput(args, out):
-    cluster = LocalCluster(os.path.join(out, "throughput"), llm_port=None,
+    cluster = LocalCluster(os.path.join(out, "throughput"), nodes=args.nodes, llm_port=None,
                            base_peer=args.base_peer, base_client=args.base_client)
     poller = StatusPoller(cluster.peer_addrs())
     results = []
@@ -168,7 +168,7 @@ def throughput(args, out):
 def failover_config(args, out, election):
     lo, hi = election
     heartbeat = min(0.1, lo / 3)
-    cluster = LocalCluster(os.path.join(out, f"failover-{lo}-{hi}"), llm_port=None, election=election,
+    cluster = LocalCluster(os.path.join(out, f"failover-{lo}-{hi}"), nodes=args.nodes, llm_port=None, election=election,
                            heartbeat=heartbeat, base_peer=args.base_peer, base_client=args.base_client)
     poller = StatusPoller(cluster.peer_addrs(), timeout=0.2, include_digest=False)  # T16
     rows = []
@@ -254,6 +254,8 @@ def main(argv=None):
     p.add_argument("--kills", type=int, default=20)
     p.add_argument("--configs", default="0.5-1.0,0.15-0.3,0.15-0.15",
                    help="election timeout min-max, seconds, comma-separated")
+    p.add_argument("--nodes", type=int, default=DEFAULT_NODES, choices=range(1, MAX_NODES + 1), metavar="N",
+                   help=f"number of Raft nodes (default {DEFAULT_NODES})")
     p.add_argument("--base-peer", type=int, default=50081)
     p.add_argument("--base-client", type=int, default=50091)
     p.add_argument("--out", default=os.path.join(ROOT, "runs"))

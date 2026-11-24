@@ -48,7 +48,7 @@ from dashboard import validate
 from dashboard.scenarios import CHAOS_DURATIONS, SCENARIOS, ScenarioRun
 from dashboard.validate import Invalid
 from generated import status_pb2, status_pb2_grpc
-from harness.procs import LocalCluster
+from harness.procs import DEFAULT_NODES, LocalCluster
 from sessions.users import SEED_USERS
 
 log = logging.getLogger("dashboard")
@@ -91,11 +91,11 @@ class Session:
 
 class Dashboard:
     def __init__(self, run_dir, *, llm="real", base_peer=50061, base_client=50071, llm_port=50052,
-                 cluster=None):
+                 cluster=None, nodes=DEFAULT_NODES):
         self.run_dir = os.path.abspath(run_dir)
         self.llm_mode = llm
         self.cluster = cluster or LocalCluster(
-            self.run_dir, base_peer=base_peer, base_client=base_client,
+            self.run_dir, nodes=nodes, base_peer=base_peer, base_client=base_client,
             llm_port=None if llm == "none" else llm_port, fake_llm=(llm == "fake"),
         )
         self.client_addrs = self.cluster.client_addrs()
@@ -247,9 +247,9 @@ class Dashboard:
             self.cut_links = {frozenset((target, o)) for o in ids if o != target}
         self._apply_links()
         what = "leader" if target == leader else "follower"
-        self.event("partition", f"isolated {target} ({what}) from the other two")
+        self.event("partition", f"isolated {target} ({what}) from the other nodes")
         self._scenario_note(f"you: isolated {target} ({what})")
-        return {"ok": True, "message": f"{target} is cut off from the other two"}
+        return {"ok": True, "message": f"{target} is cut off from the other nodes"}
 
     def heal_network(self):
         with self._lock:

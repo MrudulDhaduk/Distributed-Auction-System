@@ -2,6 +2,7 @@
 #   - the LLM server              port 50052 (llm_server/config.py)
 #   - auction nodes n1, n2, n3    peer ports 50061-50063 (RaftService)
 #                                 client ports 50071-50073 (Auth + Auction)
+#     (-Nodes 5: n1..n5, peer ports 50061-50065, client ports 50071-50075)
 # Each node keeps term, vote and log in data\<id> (gitignored), so closing
 # a window and re-running its command line from -DryRun restarts that node
 # with its log, and it rebuilds its state by replay.
@@ -13,14 +14,16 @@
 #   .\scripts\run_cluster.ps1 -NoLLM          # without the LLM server (descriptions degrade to "")
 #   .\scripts\run_cluster.ps1 -RaftOnly       # bare Raft nodes (raft.run_node), ports 50061-50063
 #   .\scripts\run_cluster.ps1 -DryRun         # print the commands only
+#   .\scripts\run_cluster.ps1 -Nodes 5        # five nodes: survives two failures
 #
 # Ports: Windows reserves 50155-50254 on this machine (netsh interface ipv4
 # show excludedportrange protocol=tcp), so -BasePort must keep both ranges
 # clear of that.
 
 param(
-    [int]$BasePort = 50061,         # peer ports BasePort .. BasePort+2
-    [int]$ClientBasePort = 50071,   # client ports ClientBasePort .. +2
+    [ValidateRange(1, 9)][int]$Nodes = 3,   # cluster size; the majority is computed from it
+    [int]$BasePort = 50061,         # peer ports BasePort .. BasePort+Nodes-1
+    [int]$ClientBasePort = 50071,   # client ports ClientBasePort .. +Nodes-1
     [switch]$RaftOnly,
     [switch]$NoLLM,
     [switch]$DryRun
@@ -43,7 +46,7 @@ function Launch($title, $argsLine) {
     }
 }
 
-$ids = @("n1", "n2", "n3")
+$ids = @(1..$Nodes | ForEach-Object { "n$_" })
 $peerPort = @{}
 $clientPort = @{}
 for ($i = 0; $i -lt $ids.Count; $i++) {

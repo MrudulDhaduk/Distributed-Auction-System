@@ -1,6 +1,6 @@
 """The scripted demo (run by scripts/demo.ps1, which also opens the dashboard).
 
-  1. start the LLM server and three node processes (fresh data dirs); warm the model
+  1. start the LLM server and three node processes (--nodes N; fresh data dirs); warm the model
   2. log in a seller and three bidders (one ClusterClient each)
   3. create auction 1 (the hero: the LLM writes its description), then auctions 2-4
      (background auctions, each with an LLM description), right after it
@@ -46,7 +46,7 @@ from common import time_conv  # noqa: E402
 from harness import run as R  # noqa: E402
 from harness.background import BG_USERS, BackgroundBidder, StatusLine, stall_during  # noqa: E402
 from harness.events import EventLog, StatusThread, election_from_text  # noqa: E402
-from harness.procs import ROOT, LocalCluster  # noqa: E402
+from harness.procs import DEFAULT_NODES, MAX_NODES, ROOT, LocalCluster  # noqa: E402
 from harness.status import StatusMonitor, StatusPoller, current_leader  # noqa: E402
 from harness.workload import Board, PASSWORD, History, record_write  # noqa: E402
 from server.llm_client import LLMClient  # noqa: E402
@@ -73,6 +73,8 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Scripted auction with background bidders, leader kills, then the checker.")
     p.add_argument("--pause", type=float, default=2.0)
     p.add_argument("--keep", action="store_true")
+    p.add_argument("--nodes", type=int, default=DEFAULT_NODES, choices=range(1, MAX_NODES + 1), metavar="N",
+                   help=f"number of Raft nodes (default {DEFAULT_NODES})")
     p.add_argument("--base-peer", type=int, default=50061)
     p.add_argument("--base-client", type=int, default=50071)
     p.add_argument("--llm-port", type=int, default=50052)
@@ -80,7 +82,7 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
 
     run_dir = os.path.join(ROOT, "runs", f"demo-{time.strftime('%Y%m%d-%H%M%S')}")
-    cluster = LocalCluster(run_dir, base_peer=args.base_peer, base_client=args.base_client,
+    cluster = LocalCluster(run_dir, nodes=args.nodes, base_peer=args.base_peer, base_client=args.base_client,
                            llm_port=None if args.no_llm else args.llm_port)
     poller = StatusPoller(cluster.peer_addrs())
     history = History()

@@ -55,9 +55,13 @@ def inject(cluster, poller, fault, say=print) -> list:
         first = resolve_pick(fault.pick, followers or up)
     targets = [first] if first else []
     if fault.action == "kill_two" and first:
-        second = resolve_pick(fault.pick, [n for n in up if n != first])
-        if second:
-            targets.append(second)
+        # Take the majority away: two of three, three of five, and so on.
+        needed = len(cluster.nodes) // 2 + 1
+        while len(targets) < needed:
+            more = resolve_pick(fault.pick, [n for n in up if n not in targets])
+            if more is None:
+                break
+            targets.append(more)
     done = []
     for n in targets:
         if fault.action.startswith("suspend"):

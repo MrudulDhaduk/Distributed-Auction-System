@@ -66,6 +66,7 @@ redirects and retries exactly as any client does.
 .venv\Scripts\python.exe -m dashboard --open              # real LLM (needs Ollama + the model, see Quick start)
 .venv\Scripts\python.exe -m dashboard --open --llm fake   # canned LLM answers, no Ollama needed
 .venv\Scripts\python.exe -m dashboard --llm none          # no LLM server: no descriptions, the assistant says it is unavailable
+.venv\Scripts\python.exe -m dashboard --open --nodes 5   # five Raft nodes instead of three: survives two failures
 ```
 
 It prints the URL (`http://127.0.0.1:8765/`) and the run directory
@@ -419,6 +420,7 @@ Variations:
 ```powershell
 $env:DASHBOARD_PORT=8770; docker compose up --build                 # 8765 is taken
 $env:DASHBOARD_LLM="fake"; docker compose up --build auction --no-deps   # canned answers, no model download
+$env:DASHBOARD_NODES=5; docker compose up --build                  # five Raft nodes
 docker compose run --rm auction python -m pytest -q                 # the test suite, on Linux
 ```
 
@@ -504,6 +506,7 @@ flowchart LR
 .venv\Scripts\python.exe scripts\stress.py failover --kills 20
 .venv\Scripts\python.exe scripts\chaos.py --duration 600 --fake-llm     # 10 minutes, prints its seed
 .venv\Scripts\python.exe scripts\chaos.py --seed 634526 --duration 600  # same fault schedule again
+.venv\Scripts\python.exe scripts\chaos.py --nodes 5 --duration 150 --fake-llm   # a five-node cluster
 .venv\Scripts\python.exe -m checker runs\chaos-634526-20261110-104604   # re-check a saved run
 ```
 
@@ -579,6 +582,10 @@ paper section in brackets).
 - **Election timeout 0.5-1.0 s, heartbeat 0.1 s, not the paper's 150-300 ms.**
   At 0.15-0.3 s, Python stalls on Windows caused spurious elections (E1;
   measured in stress-results.md). [§5.2, §5.6]
+- **The cluster size is a parameter.** Each node computes its majority from its
+  peer list, `(N // 2) + 1`, and every launcher takes `--nodes N` (default 3;
+  `run_cluster.ps1 -Nodes 5`). With five nodes a write still commits after two
+  failures and stops after three (`tests/test_cluster_size.py`). [§5.2, §5.3]
 - **Only one place changes the term,** and it clears the vote with it (E10).
   [Figure 2, Figure 3]
 - **The lock is never held during an outgoing RPC,** and every reply re-checks

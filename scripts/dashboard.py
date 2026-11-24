@@ -81,11 +81,12 @@ def parse_nodes(text):
 def main(argv=None):
     p = argparse.ArgumentParser(description="Live status of every node (StatusService on the peer ports).")
     p.add_argument("--nodes", help="n1=127.0.0.1:50061,... (overrides --base-peer)")
-    p.add_argument("--base-peer", type=int, default=50061, help="peer ports base..base+2 for n1..n3")
+    p.add_argument("--base-peer", type=int, default=50061, help="peer ports base.. for n1..nN")
+    p.add_argument("--count", type=int, default=3, help="number of nodes when --nodes is not given (default 3)")
     p.add_argument("--interval", type=float, default=0.2, help="seconds between polls (default 0.2 = 5/s)")
     args = p.parse_args(argv)
     addrs = parse_nodes(args.nodes) if args.nodes else {
-        f"n{i + 1}": f"127.0.0.1:{args.base_peer + i}" for i in range(3)}
+        f"n{i + 1}": f"127.0.0.1:{args.base_peer + i}" for i in range(args.count)}
 
     poller = StatusPoller(addrs)
     lines = collections.deque(maxlen=12)

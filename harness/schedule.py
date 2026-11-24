@@ -7,8 +7,9 @@ A schedule is a list of non-overlapping EPISODES. Each one: at `at` seconds
 into the run, inject `action`; `down_for` seconds later, heal it (restart
 what was killed, resume what was suspended); then a quiet gap before the
 next one. One fault at a time keeps the cluster live most of the run
-(2 of 3 up), except "kill_two", which deliberately takes the majority away
-so the clients see real "outcome unknown" answers.
+(a majority up), except "kill_two", which deliberately takes the majority
+away (two of three nodes, three of five) so the clients see real "outcome
+unknown" answers.
 
 What the seed fixes, and what it does not (docs/testing-and-chaos.md):
   * FIXED by the seed: the times, the actions, the durations, and `pick`,

@@ -260,7 +260,7 @@ class ScenarioRun(threading.Thread):
             elif node.state == "dead":
                 R.ensure_started(node)
                 self.say(f"restarted {nid} for the check")
-        self.say("waiting for all three replicas to agree")
+        self.say("waiting for all replicas to agree")
         poller = StatusPoller(cluster.peer_addrs())
         try:
             if not R.quiet(poller, timeout=60):

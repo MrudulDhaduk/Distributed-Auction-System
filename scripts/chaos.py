@@ -1,4 +1,4 @@
-"""Chaos run against a REAL cluster: three `server.serve` processes with data
+"""Chaos run against a REAL cluster: three (--nodes N) `server.serve` processes with data
 dirs, plus the LLM server, a concurrent client workload, a seeded fault
 schedule, and the property checker at the end.
 
@@ -33,7 +33,7 @@ from collections import Counter
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from harness import run as R
-from harness.procs import ROOT, LocalCluster
+from harness.procs import DEFAULT_NODES, MAX_NODES, ROOT, LocalCluster
 from harness.schedule import describe, make_schedule
 from harness.status import StatusMonitor, StatusPoller
 from harness.workload import Workload
@@ -56,6 +56,8 @@ def main(argv=None) -> int:
                    help="start harness/fake_llm.py (canned answers, no model) instead of the real LLM "
                         "server: exercises the summary path under faults without the model's CPU load")
     p.add_argument("--llm-port", type=int, default=50059)
+    p.add_argument("--nodes", type=int, default=DEFAULT_NODES, choices=range(1, MAX_NODES + 1), metavar="N",
+                   help=f"number of Raft nodes (default {DEFAULT_NODES})")
     p.add_argument("--base-peer", type=int, default=50081)
     p.add_argument("--base-client", type=int, default=50091)
     p.add_argument("--out", default=os.path.join(ROOT, "runs"))
@@ -81,7 +83,7 @@ def main(argv=None) -> int:
             f.write(line + "\n")
             f.flush()
 
-    cluster = LocalCluster(run_dir, base_peer=args.base_peer, base_client=args.base_client,
+    cluster = LocalCluster(run_dir, nodes=args.nodes, base_peer=args.base_peer, base_client=args.base_client,
                            llm_port=None if args.no_llm else args.llm_port, fake_llm=args.fake_llm)
     poller = StatusPoller(cluster.peer_addrs())
     monitor = StatusMonitor(poller, interval=0.05, on_event=lambda e: say(e, events_log))
